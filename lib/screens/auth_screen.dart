@@ -2,7 +2,6 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import 'package:lockerfy/providers/auth_provider.dart';
 import 'package:lockerfy/providers/nav_provider.dart';
 import 'package:lockerfy/routes.dart';
@@ -180,12 +179,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   autovalidate: true,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _submit(),
+                  
                   suffix: IconButton(
                     tooltip: _obscure ? 'Show password' : 'Hide password',
                     icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                         color: p.muted),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
+                  
+
                   validator: (v) {
                     // Logging in only needs a non-empty password; the strong-password
                     // rule applies to new accounts.
