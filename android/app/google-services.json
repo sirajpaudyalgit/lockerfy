@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "249123346897",
+    "project_id": "projectlockerfy",
+    "storage_bucket": "projectlockerfy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:249123346897:android:bb35570156b8ed001ee8f0",
+        "android_client_info": {
+          "package_name": "com.lockerfy.lockerfy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6ujJRDu_wGXJdFlCpZf0yn-A4dCDIW90"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
