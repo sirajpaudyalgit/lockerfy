@@ -150,7 +150,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   AppTextField(
                     controller: _name,
                     label: 'Full name',
-                    hint: 'Alex Stone',
+                    hint: 'Siraj Paudyal',
                     autovalidate: true,
                     textInputAction: TextInputAction.next,
                     validator: (v) {
