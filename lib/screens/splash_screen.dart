@@ -1,3 +1,5 @@
+// First screen: logo, tagline and a "Get started" button.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -16,8 +18,9 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  bool _going = false;
+  bool _going = false; // blocks a second tap while the screen is changing
 
+  /// New users see the onboarding; returning users go straight to their start screen.
   void _start() {
     if (_going) return;
     _going = true;
@@ -29,6 +32,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The splash is always dark, so these colours do not depend on the theme.
     const navy = Color(0xFF0F172A);
     const soft = Color(0xFFCBD5E1);
     return Scaffold(
@@ -38,6 +42,7 @@ class _SplashScreenState extends State<SplashScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             children: [
+              // Spacers push the logo up and the button down on every screen size.
               const Spacer(flex: 3),
               const LogoMark(size: 88),
               const SizedBox(height: 28),

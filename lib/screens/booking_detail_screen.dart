@@ -1,3 +1,5 @@
+// Details of one booking: countdown timer, status checklist, extend and directions.
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,7 @@ import 'package:lockerfy/widgets/nav_widgets.dart';
 import 'package:lockerfy/widgets/sheets.dart';
 import 'package:lockerfy/widgets/state_views.dart';
 
+/// State of one line in the status checklist.
 enum _S { done, current, pending }
 
 class BookingDetailScreen extends StatefulWidget {
@@ -27,11 +30,12 @@ class BookingDetailScreen extends StatefulWidget {
 
 class _BookingDetailScreenState extends State<BookingDetailScreen> {
   Timer? _timer;
-  bool _extending = false;
+  bool _extending = false; // blocks a second tap while the confirmation sheet is open
 
   @override
   void initState() {
     super.initState();
+    // Rebuild every second so the countdown keeps running.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -39,15 +43,17 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.cancel(); // always stop the timer, otherwise it keeps running after the screen closes
     super.dispose();
   }
 
+  /// Asks for confirmation, then extends the booking by one hour.
   Future<void> _extend(Booking b) async {
     if (_extending) return;
     final bookings = context.read<BookingProvider>();
     final lockers = context.read<LockerProvider>();
 
+    // Check first, so that the customer is not asked to confirm something that cannot happen.
     final blocker = bookings.canExtend(b.id, lockers);
     if (blocker != null) {
       toast(context, blocker);
@@ -86,12 +92,12 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     toast(context, err ?? 'Extended by 1 hour. New end time ${fmtTime(newEnd)}. Cash due: NPR ${b.total + rate}.');
   }
 
-
   void _directions(Booking b) {
     final loc = context.read<LockerProvider>().byId(b.locationId);
     if (loc != null) showDirectionsSheet(context, loc);
   }
 
+  /// One line of the checklist: a dot (tick, filled or empty) and its text.
   Widget _step(BuildContext context, _S s, String text) {
     final p = context.pal;
     Widget dot;
@@ -145,6 +151,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    // The booking id is passed as the route argument.
     final id = routeArg(context);
     final b = id == null ? null : context.watch<BookingProvider>().byId(id);
 
@@ -159,7 +166,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   child: EmptyState(
                     icon: Icons.event_busy_outlined,
                     title: 'Booking not found',
-                    message: 'This booking is no longer on this device.',
+                    message: 'This booking is no longer available.',
                   ),
                 ),
               ),
@@ -169,6 +176,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       );
     }
 
+    // Text of the dark timer card depends on the booking status.
     final now = DateTime.now();
     var label = '';
     var big = '';
@@ -198,13 +206,15 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         sub = 'This booking was cancelled';
     }
 
+    // Status checklist. Which of the five steps are finished?
     final done = [
-      true,
-      b.verified,
-      b.cashPaid,
-      b.status == BookingStatus.completed,
-      b.status == BookingStatus.completed,
+      true, // Reserved
+      b.verified, // Arrived
+      b.cashPaid, // Cash paid
+      b.status == BookingStatus.completed, // Active
+      b.status == BookingStatus.completed, // Completed
     ];
+    // Finished steps get a tick. Exactly one step is "current" (the filled dot).
     final states = <_S>[];
     var currentAssigned = false;
     for (var i = 0; i < 5; i++) {
@@ -227,6 +237,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       'Active',
       'Completed',
     ];
+    // Extending is only possible while the booking is upcoming or active.
     final canChange = b.status == BookingStatus.reserved || b.status == BookingStatus.active;
 
     return Scaffold(
@@ -244,6 +255,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       trailing: BookingStatusPill(booking: b),
                     ),
                     const SizedBox(height: 16),
+                    // Dark card with the countdown.
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 26),

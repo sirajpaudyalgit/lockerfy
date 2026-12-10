@@ -1,8 +1,11 @@
+// Views for the three states of a list: loading, empty and error.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/theme/app_theme.dart';
 import 'package:lockerfy/widgets/app_buttons.dart';
 
+/// Grey placeholder cards shown while data is loading.
 class LoadingList extends StatelessWidget {
   const LoadingList({super.key, this.count = 3});
   final int count;
@@ -29,6 +32,7 @@ class LoadingList extends StatelessWidget {
   }
 }
 
+/// Message shown when a list has no items. An optional button can offer a next step.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -73,6 +77,7 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Message shown when loading failed, with a "Try again" button.
 class ErrorState extends StatelessWidget {
   const ErrorState({super.key, required this.message, required this.onRetry});
   final String message;

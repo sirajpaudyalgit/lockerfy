@@ -1,7 +1,10 @@
+// Route names and small navigation helpers.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/providers/auth_provider.dart';
 
+/// Named routes used with Navigator.pushNamed.
 class Routes {
   static const splash = '/';
   static const onboarding = '/onboarding';
@@ -23,13 +26,14 @@ class Routes {
   static const privacy = '/privacy';
 }
 
-/// Reads the String argument passed to the current route (location id / booking id).
+/// Reads the String argument passed to the current route (a location id or booking id).
 String? routeArg(BuildContext context) {
   final a = ModalRoute.of(context)?.settings.arguments;
   return a is String ? a : null;
 }
 
-/// Where the app should open for the current session.
+/// Chooses the first screen for the current session: admin panel, staff desk,
+/// customer home or the login screen.
 String startRoute(AuthProvider auth) {
   if (auth.isAdmin) return Routes.admin;
   if (auth.isStaff) return Routes.staff;

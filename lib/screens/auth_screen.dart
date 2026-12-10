@@ -1,3 +1,5 @@
+// Login, account creation, password reset and the staff/admin login.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +13,10 @@ import 'package:lockerfy/widgets/app_surfaces.dart';
 import 'package:lockerfy/widgets/logo_mark.dart';
 import 'package:lockerfy/widgets/sheets.dart';
 
+// ---------- validation rules shared by the forms on this screen ----------
+
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+// Letters (any language), spaces and . ' - only; 2 to 50 characters.
 final _nameRe = RegExp(r"^[\p{L}][\p{L} .'-]{1,49}$", unicode: true);
 
 String? _emailRule(String? v) {
@@ -21,6 +26,7 @@ String? _emailRule(String? v) {
   return null;
 }
 
+/// Rule for NEW passwords (create account): 8+ characters with a letter and a digit.
 String? _newPasswordRule(String? v) {
   final t = v ?? '';
   if (t.isEmpty) return 'Enter a password.';
@@ -43,7 +49,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  int _tab = 0;
+  int _tab = 0; // 0 = Log in, 1 = Create account
   bool _obscure = true;
   bool _busy = false;
   String? _error;
@@ -56,13 +62,15 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
+  /// Opens the customer home and removes the login screen from the back stack.
   void _enterApp() {
     context.read<NavProvider>().setTab(0);
     Navigator.of(context).pushNamedAndRemoveUntil(Routes.home, (r) => false);
   }
 
+  /// Validates the form, then logs in or creates the account.
   Future<void> _submit() async {
-    if (_busy) return;
+    if (_busy) return; // ignore double taps
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -84,6 +92,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _enterApp();
   }
 
+  /// Shows the staff or admin login sheet and opens the matching screen after success.
   Future<void> _roleLogin({required bool admin}) async {
     final ok = await showAppSheet<bool>(context, builder: (_) => _RoleSheet(admin: admin));
     if (ok != true || !mounted) return;
@@ -95,6 +104,7 @@ class _AuthScreenState extends State<AuthScreen> {
     await showAppSheet<void>(context, builder: (_) => const _ResetSheet());
   }
 
+  /// Switches between "Log in" and "Create account" and clears the form.
   void _switchTab(int i) {
     setState(() {
       _tab = i;
@@ -135,6 +145,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   onChanged: _switchTab,
                 ),
                 const SizedBox(height: 24),
+                // The name field only exists on the "Create account" tab.
                 if (!login) ...[
                   AppTextField(
                     controller: _name,
@@ -176,6 +187,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                   validator: (v) {
+                    // Logging in only needs a non-empty password; the strong-password
+                    // rule applies to new accounts.
                     if (login) {
                       return (v == null || v.isEmpty) ? 'Enter your password.' : null;
                     }
@@ -200,6 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 else
                   const SizedBox(height: 16),
                 PrimaryButton(label: login ? 'Sign in' : 'Create account', onPressed: _submit, loading: _busy),
+                // Staff and admin login are only offered on the "Log in" tab.
                 if (login) ...[
                   const SizedBox(height: 20),
                   Center(
@@ -237,6 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
+/// Sheet with an ID and password for staff or admin sign-in.
 class _RoleSheet extends StatefulWidget {
   const _RoleSheet({required this.admin});
   final bool admin;
@@ -280,7 +295,7 @@ class _RoleSheetState extends State<_RoleSheet> {
       });
       return;
     }
-    Navigator.of(context).pop(true);
+    Navigator.of(context).pop(true); // tells the login screen that sign-in worked
   }
 
   @override
@@ -336,6 +351,7 @@ class _RoleSheetState extends State<_RoleSheet> {
   }
 }
 
+/// Sheet that sends a password-reset link to the entered e-mail address.
 class _ResetSheet extends StatefulWidget {
   const _ResetSheet();
 
@@ -395,6 +411,7 @@ class _ResetSheetState extends State<_ResetSheet> {
             autovalidate: true,
             onSubmitted: (_) => _send(),
             onChanged: (_) {
+              // Changing the address means the earlier "sent" message no longer applies.
               if (_sent) setState(() => _sent = false);
             },
             validator: _emailRule,

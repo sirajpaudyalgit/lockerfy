@@ -1,3 +1,6 @@
+// Loads locker points and compartments from Firestore in real time
+// and contains the admin actions that change them.
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -16,6 +19,7 @@ class LockerProvider extends ChangeNotifier {
   StreamSubscription<QuerySnapshot<_Json>>? _compSub;
   StreamSubscription<DocumentSnapshot<_Json>>? _userSub;
 
+  // Raw data from the two live streams, merged by _rebuild().
   final Map<String, _Json> _locDocs = {};
   final Map<String, Map<String, CompartmentStatus>> _comp = {};
   final Map<String, LockerLocation> _byId = {};
@@ -31,8 +35,10 @@ class LockerProvider extends ChangeNotifier {
   String? get error => _error;
 
   // ---------- connecting to Firestore ----------
+
+  /// Called by main.dart when the signed-in person changes.
   void bindAuth(String? uid, String? role) {
-    if (uid == _uid && role == _role) return;
+    if (uid == _uid && role == _role) return; // nothing changed
     _uid = uid;
     _role = role;
     _restart();
@@ -47,6 +53,7 @@ class LockerProvider extends ChangeNotifier {
     _userSub = null;
   }
 
+  /// Clears old data and starts the live streams again.
   void _restart() {
     _stop();
     _locDocs.clear();
@@ -65,6 +72,7 @@ class LockerProvider extends ChangeNotifier {
     _loading = true;
     notifyListeners();
 
+    // Stream 1: locker points.
     _locSub = _db.collection('locations').snapshots().listen((snap) {
       _locDocs
         ..clear()
@@ -73,6 +81,7 @@ class LockerProvider extends ChangeNotifier {
       _rebuild();
     }, onError: _onError);
 
+    // Stream 2: all compartments of all locker points in one query.
     _compSub = _db.collectionGroup('compartments').snapshots().listen((snap) {
       _comp.clear();
       for (final d in snap.docs) {
@@ -85,6 +94,7 @@ class LockerProvider extends ChangeNotifier {
       _rebuild();
     }, onError: _onError);
 
+    // Stream 3 (customers only): the list of saved locations.
     if (_role == 'customer') {
       _userSub = _db.collection('users').doc(_uid).snapshots().listen((snap) {
         final list = snap.data()?['savedLocations'];
@@ -112,10 +122,10 @@ class LockerProvider extends ChangeNotifier {
   }
 
   /// Merges locations and compartments. Existing objects are updated in place so
-  /// screens (and an in-progress booking) always see live data.
+  /// screens (and a booking in progress) always see live data.
   void _rebuild() {
-    if (!(_gotLocs && _gotComps)) return;
-    _byId.removeWhere((id, _) => !_locDocs.containsKey(id));
+    if (!(_gotLocs && _gotComps)) return; // wait until both streams delivered data
+    _byId.removeWhere((id, _) => !_locDocs.containsKey(id)); // drop deleted locker points
     for (final e in _locDocs.entries) {
       final statuses = _comp[e.key] ?? const <String, CompartmentStatus>{};
       final existing = _byId[e.key];
@@ -144,11 +154,14 @@ class LockerProvider extends ChangeNotifier {
   LockerLocation? byId(String id) => _byId[id];
 
   // ---------- admin: manage locker points ----------
+
+  /// Two locker points may not share a name (case ignored).
   bool _nameTaken(String name, String? exceptId) {
     final n = name.trim().toLowerCase();
     return _locations.any((l) => l.id != exceptId && l.name.toLowerCase() == n);
   }
 
+  /// Turns an exception into a short message for the screen.
   static String _fail(Object e) {
     if (e is FirebaseException && e.code == 'permission-denied') {
       return 'You do not have permission to do that.';
@@ -156,6 +169,7 @@ class LockerProvider extends ChangeNotifier {
     return 'Could not save. Check your connection and try again.';
   }
 
+  /// Writes a locker point and its 12 compartments in one batch (all or nothing).
   Future<void> _create(DocumentReference<_Json> ref, _Json data, String layout) async {
     final batch = _db.batch();
     batch.set(ref, {...data, 'createdAt': FieldValue.serverTimestamp()});
@@ -194,7 +208,7 @@ class LockerProvider extends ChangeNotifier {
           'lat': lat,
           'lng': lng,
         },
-        'FFFFFFFFFFFF',
+        'FFFFFFFFFFFF', // a new locker point starts with 12 free compartments
       );
       return null;
     } catch (e) {
@@ -231,7 +245,7 @@ class LockerProvider extends ChangeNotifier {
     }
   }
 
-  /// Returns an error message, or null when the locker point was deleted.
+  /// Deletes a locker point and its compartments. Returns an error message, or null.
   Future<String?> deleteLocation(String id) async {
     try {
       final ref = _db.collection('locations').doc(id);
@@ -287,7 +301,8 @@ class LockerProvider extends ChangeNotifier {
   List<LockerLocation> get savedLocations =>
       _locations.where((l) => _saved.contains(l.id)).toList();
 
-  /// Returns true when the location is now saved.
+  /// Saves or removes a location. Returns true when it is now saved.
+  /// The screen updates at once; the cloud update runs in the background.
   bool toggleSaved(String id) {
     final nowSaved = !_saved.contains(id);
     if (nowSaved) {
@@ -306,7 +321,8 @@ class LockerProvider extends ChangeNotifier {
   }
 
   // ---------- search ----------
-  /// [byDistance] true sorts nearest first; false sorts A to Z.
+
+  /// Filters the locker points. [byDistance] true sorts nearest first; false sorts A to Z.
   List<LockerLocation> search({
     String query = '',
     bool openNow = false,

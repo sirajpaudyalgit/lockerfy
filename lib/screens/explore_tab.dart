@@ -1,3 +1,5 @@
+// Explore tab: search and filter every locker point by compartment size.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -20,7 +22,7 @@ class ExploreTab extends StatefulWidget {
 
 class _ExploreTabState extends State<ExploreTab> {
   final _search = TextEditingController();
-  int _sizeIndex = 0; // 0 all, 1 small, 2 medium, 3 large
+  int _sizeIndex = 0; // 0 All, 1 Small, 2 Medium, 3 Large
 
   static const _sizeLabels = ['All', 'Small', 'Medium', 'Large'];
 
@@ -30,10 +32,12 @@ class _ExploreTabState extends State<ExploreTab> {
     super.dispose();
   }
 
+  /// The selected size, or null for "All".
   SizeKind? get _size => _sizeIndex == 0 ? null : SizeKind.values[_sizeIndex - 1];
 
   bool get _dirty => _search.text.trim().isNotEmpty || _sizeIndex != 0;
 
+  /// Asks for permission to use the location. Distances stay the demo values.
   Future<void> _enableLocation() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -50,7 +54,7 @@ class _ExploreTabState extends State<ExploreTab> {
     );
     if (ok != true || !mounted) return;
     await context.read<SettingsProvider>().setLocationOn(true);
-    if (!mounted) return;
+    if (!mounted) return; // check again after the second await
     toast(context, 'Location enabled (demo distances)');
   }
 
@@ -61,6 +65,7 @@ class _ExploreTabState extends State<ExploreTab> {
     final settings = context.watch<SettingsProvider>();
     final results = lockers.search(query: _search.text, size: _size);
 
+    // Decide what the list area shows: loading, error, empty or the locker cards.
     Widget list;
     if (lockers.loading) {
       list = const LoadingList();
@@ -88,7 +93,7 @@ class _ExploreTabState extends State<ExploreTab> {
               child: LocationCard(
                 location: l,
                 showIcon: false,
-                size: _size,
+                size: _size, // price and free count follow the selected size
                 onTap: () => Navigator.of(context).pushNamed(Routes.location, arguments: l.id),
               ),
             ),
@@ -117,6 +122,7 @@ class _ExploreTabState extends State<ExploreTab> {
                   ),
           ),
           const SizedBox(height: 14),
+          // Yellow notice while location is off (the default).
           if (!settings.locationOn) ...[
             Container(
               width: double.infinity,
@@ -140,7 +146,7 @@ class _ExploreTabState extends State<ExploreTab> {
             ),
             const SizedBox(height: 14),
           ],
-                    ChipRow(
+          ChipRow(
             labels: _sizeLabels,
             isSelected: (i) => _sizeIndex == i,
             onTap: (i) => setState(() => _sizeIndex = i),

@@ -1,3 +1,5 @@
+// Reusable form and filter controls: text fields, segmented tabs and filter chips.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/theme/app_theme.dart';
@@ -5,6 +7,8 @@ import 'package:lockerfy/theme/app_theme.dart';
 /// Corner radius of every filter chip in the app.
 const double kChipRadius = 16;
 
+/// Text field with an optional label above it and an error message below it.
+/// Set [autovalidate] to check the input while the user types.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -48,7 +52,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.min, // wraps its content (avoids empty space in dialogs)
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (label != null)
@@ -61,7 +65,7 @@ class AppTextField extends StatelessWidget {
           obscureText: obscure,
           validator: validator,
           keyboardType: keyboardType,
-          maxLines: obscure ? 1 : maxLines,
+          maxLines: obscure ? 1 : maxLines, // a password field must be a single line
           maxLength: maxLength,
           onChanged: onChanged,
           onFieldSubmitted: onSubmitted,
@@ -74,7 +78,7 @@ class AppTextField extends StatelessWidget {
             hintStyle: ts(context, 17, color: p.hint),
             filled: true,
             fillColor: p.surface,
-            counterText: '',
+            counterText: '', // hides the "0/40" character counter
             prefixIcon: prefix,
             suffixIcon: suffix,
             contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -91,6 +95,7 @@ class AppTextField extends StatelessWidget {
   }
 }
 
+/// Two or more tabs inside a grey pill, for example "Log in | Create account".
 class SegmentedTabs extends StatelessWidget {
   const SegmentedTabs({super.key, required this.labels, required this.index, required this.onChanged});
   final List<String> labels;
@@ -122,6 +127,7 @@ class SegmentedTabs extends StatelessWidget {
                       color: i == index ? p.surface : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                     ),
+                    // FittedBox shrinks the text slightly instead of overflowing.
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(

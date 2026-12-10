@@ -1,3 +1,5 @@
+// Shown after a successful reservation: booking reference and cash amount.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,7 @@ import 'package:lockerfy/widgets/state_views.dart';
 class ConfirmationScreen extends StatelessWidget {
   const ConfirmationScreen({super.key});
 
+  /// Returns to the Home tab and removes the reservation screens from the back stack.
   void _goHome(BuildContext context) {
     context.read<NavProvider>().setTab(0);
     Navigator.of(context).popUntil((r) => r.settings.name == Routes.home);
@@ -24,6 +27,7 @@ class ConfirmationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    // The booking id is passed as the route argument.
     final id = routeArg(context);
     final b = id == null ? null : context.watch<BookingProvider>().byId(id);
 
@@ -43,6 +47,8 @@ class ConfirmationScreen extends StatelessWidget {
       );
     }
 
+    // The phone's back gesture also goes Home. Going back to the review screen
+    // would make no sense, because the booking already exists.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -57,80 +63,45 @@ class ConfirmationScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                   child: Column(
                     children: [
-                      BackHeader(
-                        title: 'Reservation',
-                        onBack: () => _goHome(context),
-                      ),
+                      BackHeader(title: 'Reservation', onBack: () => _goHome(context)),
                       const SizedBox(height: 24),
                       Container(
                         width: 64,
                         height: 64,
-                        decoration: BoxDecoration(
-                          color: p.greenBg,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.check,
-                          size: 36,
-                          color: p.freeBorder,
-                        ),
+                        decoration: BoxDecoration(color: p.greenBg, shape: BoxShape.circle),
+                        child: Icon(Icons.check, size: 36, color: p.freeBorder),
                       ),
                       const SizedBox(height: 18),
-                      Text(
-                        'Locker reserved',
-                        style: ts(context, 30, w: FontWeight.w800),
-                      ),
+                      Text('Locker reserved', style: ts(context, 30, w: FontWeight.w800)),
                       const SizedBox(height: 8),
-                      StatusPill(
-                        text: 'Payment pending · pay cash on arrival',
-                        bg: p.amberBg,
-                        fg: p.amber,
-                      ),
+                      StatusPill(text: 'Payment pending · pay cash on arrival', bg: p.amberBg, fg: p.amber),
                       const SizedBox(height: 22),
                       AppCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 20,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                         child: SizedBox(
                           width: double.infinity,
                           child: Column(
                             children: [
-                              Text(
-                                'Booking reference',
-                                style: ts(context, 16, color: p.muted),
-                              ),
+                              Text('Booking reference', style: ts(context, 16, color: p.muted)),
                               const SizedBox(height: 6),
+                              // FittedBox shrinks the reference instead of overflowing on small phones.
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text(
-                                  b.ref,
-                                  style: ts(
-                                    context,
-                                    34,
-                                    w: FontWeight.w800,
-                                    ls: 0.5,
-                                  ),
-                                ),
+                                child: Text(b.ref, style: ts(context, 34, w: FontWeight.w800, ls: 0.5)),
                               ),
                               const SizedBox(height: 6),
-                              Text(
-                                'Show this to staff. It is a reference, not a receipt.',
-                                textAlign: TextAlign.center,
-                                style: ts(context, 15, color: p.muted),
-                              ),
+                              Text('Show this to staff. It is a reference, not a receipt.',
+                                  textAlign: TextAlign.center, style: ts(context, 15, color: p.muted)),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      RowsCard(
-                        rows: [
-                          KV('Locker', b.lockerLabel),
-                          KV('Time', fmtRangeCompact(b.start, b.end)),
-                          KV('Cash to pay', 'NPR ${b.total}'),
-                        ],
-                      ),
+                      RowsCard(rows: [
+                        KV('Locker', b.lockerLabel),
+                        KV('Time', fmtRangeCompact(b.start, b.end)),
+                        KV('Cash to pay', 'NPR ${b.total}'),
+                      ]),
                     ],
                   ),
                 ),
@@ -142,28 +113,20 @@ class ConfirmationScreen extends StatelessWidget {
                     PrimaryButton(
                       label: 'View booking',
                       onPressed: () {
+                        // Read the context objects first; the stack is changed afterwards.
                         final nav = Navigator.of(context);
                         final navProvider = context.read<NavProvider>();
-                        nav.popUntil(
-                          (r) => r.settings.name == Routes.home,
-                        );
-                        navProvider.setTab(2);
-                        nav.pushNamed(
-                          Routes.booking,
-                          arguments: b.id,
-                        );
+                        nav.popUntil((r) => r.settings.name == Routes.home);
+                        navProvider.setTab(2); // Bookings tab
+                        nav.pushNamed(Routes.booking, arguments: b.id);
                       },
                     ),
                     const SizedBox(height: 12),
                     SecondaryButton(
                       label: 'Get directions',
                       onPressed: () {
-                        final loc = context
-                            .read<LockerProvider>()
-                            .byId(b.locationId);
-                        if (loc != null) {
-                          showDirectionsSheet(context, loc);
-                        }
+                        final loc = context.read<LockerProvider>().byId(b.locationId);
+                        if (loc != null) showDirectionsSheet(context, loc);
                       },
                     ),
                   ],

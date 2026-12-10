@@ -1,11 +1,14 @@
+// Data models for customer feedback and issue reports (stored in Firestore).
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 DateTime _dt(Object? v) => v is Timestamp ? v.toDate() : DateTime.now();
 
+/// A star rating with an optional comment.
 class FeedbackEntry {
   const FeedbackEntry({required this.id, required this.rating, required this.comment, required this.at});
   final String id;
-  final int rating;
+  final int rating; // 1 to 5
   final String comment;
   final DateTime at;
 
@@ -17,10 +20,13 @@ class FeedbackEntry {
       );
 }
 
+/// A problem reported from the Help screen.
 class IssueReport {
   const IssueReport({required this.category, required this.details, required this.ref, required this.at});
   final String category;
   final String details;
+
+  /// Optional booking reference.
   final String ref;
   final DateTime at;
 

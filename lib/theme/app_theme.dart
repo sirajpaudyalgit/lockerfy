@@ -1,3 +1,5 @@
+// Theme setup and the text-style helper used by every screen.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -5,11 +7,13 @@ import 'palette.dart';
 
 export 'palette.dart';
 
+/// Short access to the palette: context.pal.primary, context.pal.muted, ...
 extension PaletteContext on BuildContext {
   Palette get pal => Theme.of(this).extension<Palette>()!;
 }
 
-/// Inter text style helper used everywhere so typography stays consistent.
+/// Builds an Inter text style so the typography stays consistent in the whole app.
+/// [tabular] makes all digits the same width (used by the countdown timer).
 TextStyle ts(
   BuildContext context,
   double size, {
@@ -30,6 +34,7 @@ TextStyle ts(
 }
 
 class AppTheme {
+  /// Creates a Material 3 theme from a palette (light or dark).
   static ThemeData build(Palette p, Brightness b) {
     final base = ThemeData(
       useMaterial3: true,
@@ -37,7 +42,7 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(seedColor: p.primary, brightness: b)
           .copyWith(primary: p.primary, surface: p.surface),
       scaffoldBackgroundColor: p.bg,
-      extensions: [p],
+      extensions: [p], // makes the palette available through context.pal
     );
     return base.copyWith(
       textTheme: base.textTheme.apply(bodyColor: p.ink, displayColor: p.ink),

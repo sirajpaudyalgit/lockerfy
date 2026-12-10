@@ -1,3 +1,5 @@
+// Form for reporting a problem: category, details and an optional booking reference.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -31,10 +33,12 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     super.dispose();
   }
 
+  /// Validates the form, saves the report and shows a thank-you dialog.
   Future<void> _submit() async {
-    if (_busy) return;
+    if (_busy) return; // ignore double taps
     FocusScope.of(context).unfocus();
     final formOk = _formKey.currentState!.validate();
+    // The category is chosen with chips, not a text field, so it is checked separately.
     setState(() => _categoryError = _category == null);
     if (!formOk || _category == null) return;
     setState(() => _busy = true);
@@ -44,13 +48,13 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.pal.surface,
         title: Text('Thanks for telling us', style: ts(ctx, 20, w: FontWeight.w800)),
-        content: Text('Your report was saved on this device and shared with the study team.',
+        content: Text('Your report was sent to the Lockerfy team.',
             style: ts(ctx, 15, height: 1.4)),
         actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))],
       ),
     );
     if (!mounted) return;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(); // close the form after the dialog
   }
 
   @override
@@ -72,6 +76,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                 const SizedBox(height: 16),
                 Text('Category', style: ts(context, 15, w: FontWeight.w700)),
                 const SizedBox(height: 8),
+                // Chips wrap onto several lines because the labels are long.
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -115,7 +120,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                   autovalidate: true,
                   validator: (v) {
                     final t = (v ?? '').trim().toUpperCase();
-                    if (t.isEmpty) return null;
+                    if (t.isEmpty) return null; // the field is optional
                     return RegExp(r'^OL-[A-Z]{3}-\d{4}$').hasMatch(t) ? null : 'Use the format OL-KTM-1234.';
                   },
                 ),

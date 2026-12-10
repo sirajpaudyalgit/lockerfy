@@ -1,3 +1,6 @@
+// Reservation flow and booking actions, backed by Firestore.
+// Customers see their own bookings; staff and admin see all of them.
+
 import 'dart:async';
 import 'dart:math';
 
@@ -9,10 +12,11 @@ import 'package:lockerfy/models/locker_location.dart';
 import 'package:lockerfy/providers/locker_provider.dart';
 import 'package:lockerfy/utils/format.dart';
 
+/// Result of trying to reserve a compartment.
 class ConfirmResult {
   const ConfirmResult._(this.booking, this.taken, this.error);
   const ConfirmResult.success(Booking b) : this._(b, false, null);
-  const ConfirmResult.taken() : this._(null, true, null);
+  const ConfirmResult.taken() : this._(null, true, null); // someone else booked it first
   const ConfirmResult.invalid() : this._(null, false, null);
   const ConfirmResult.failed(String message) : this._(null, false, message);
   final Booking? booking;
@@ -20,6 +24,7 @@ class ConfirmResult {
   final String? error;
 }
 
+/// Used inside transactions to stop with a readable message.
 class _Fail implements Exception {
   const _Fail(this.message);
   final String message;
@@ -35,6 +40,8 @@ class BookingProvider extends ChangeNotifier {
   final Map<String, Booking> _bookings = {};
   String? _error;
 
+  // The reservation that the customer is currently preparing.
+  // It stays on the phone until the customer confirms.
   LockerLocation? _draftLocation;
   Compartment? _draftCompartment;
   int _draftHours = 4;
@@ -51,6 +58,8 @@ class BookingProvider extends ChangeNotifier {
   int get draftTotal => _draftHours * (_draftCompartment?.size.rate ?? 0);
 
   // ---------- connecting to Firestore ----------
+
+  /// Called by main.dart when the signed-in person changes.
   void bindAuth(String? uid, String? role) {
     if (uid == _uid && role == _role) return;
     _uid = uid;
@@ -79,7 +88,7 @@ class BookingProvider extends ChangeNotifier {
         try {
           _bookings[d.id] = Booking.fromMap(d.id, d.data());
         } catch (_) {
-          // skip a damaged document instead of crashing
+          // Skip a damaged document instead of crashing the whole list.
         }
       }
       _error = null;
@@ -99,6 +108,7 @@ class BookingProvider extends ChangeNotifier {
     if (_uid != null) _listen();
   }
 
+  /// Same as [retry]; kept because the Bookings screen uses this name.
   void reseed() => retry();
 
   // ---------- queries ----------
@@ -112,6 +122,8 @@ class BookingProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Bookings with one status. Open bookings are sorted soonest first,
+  /// finished ones most recent first.
   List<Booking> withStatus(BookingStatus s) {
     final list = _bookings.values.where((b) => b.status == s).toList();
     if (s == BookingStatus.completed || s == BookingStatus.cancelled) {
@@ -137,6 +149,8 @@ class BookingProvider extends ChangeNotifier {
       .length;
 
   // ---------- draft flow (stays on the phone until confirmed) ----------
+
+  /// The next full hour, used as the default start time.
   static DateTime nextHour() {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day, n.hour + 1);
@@ -157,6 +171,7 @@ class BookingProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets the duration. Values are limited to 1 to 24 hours.
   void setHours(int h, {bool custom = false}) {
     _draftHours = h.clamp(1, 24);
     _customHours = custom;
@@ -168,6 +183,7 @@ class BookingProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Creates a booking reference such as OL-KTM-2864.
   String _newRef() {
     String r;
     do {
@@ -189,6 +205,7 @@ class BookingProvider extends ChangeNotifier {
       _db.collection('locations').doc(locationId).collection('compartments').doc(compartmentId);
 
   // ---------- reserve ----------
+
   /// Reserves the chosen compartment. The compartment check and the booking are one
   /// all-or-nothing transaction, so two people can never get the same locker.
   Future<ConfirmResult> confirm(LockerProvider lockers, String customerName) async {
@@ -196,12 +213,14 @@ class BookingProvider extends ChangeNotifier {
     final comp = _draftCompartment;
     final uid = _uid;
     if (loc == null || comp == null || uid == null) return const ConfirmResult.invalid();
+    // Quick local check using the live data before contacting the server.
     if (comp.status != CompartmentStatus.free) return const ConfirmResult.taken();
 
     final start = _draftStart;
     final end = draftEnd;
     final shortCustomer = shortName(customerName);
 
+    // Try a few times in case a randomly chosen reference already exists.
     for (var attempt = 0; attempt < 6; attempt++) {
       final ref = _newRef();
       final now = DateTime.now();
@@ -209,6 +228,7 @@ class BookingProvider extends ChangeNotifier {
       final compRef = _compRef(loc.id, comp.id);
       try {
         await _db.runTransaction<void>((tx) async {
+          // All reads must happen before the writes in a transaction.
           final compSnap = await tx.get(compRef);
           final existing = await tx.get(bookingRef);
           if (existing.exists) throw const _Fail('ref');
@@ -233,6 +253,7 @@ class BookingProvider extends ChangeNotifier {
             'createdAt': FieldValue.serverTimestamp(),
           });
         });
+        // Keep a local copy so the confirmation screen can show it immediately.
         final b = Booking(
           id: ref,
           ref: ref,
@@ -262,6 +283,7 @@ class BookingProvider extends ChangeNotifier {
   }
 
   // ---------- booking actions ----------
+
   /// Cancels an upcoming booking and frees its compartment. Returns an error message, or null.
   Future<String?> cancel(String id, LockerProvider lockers) async {
     final b = byId(id);
@@ -280,6 +302,7 @@ class BookingProvider extends ChangeNotifier {
           'status': 'cancelled',
           'log': FieldValue.arrayUnion([_logMap(who)]),
         });
+        // Only free the compartment if it still belongs to this booking.
         if (cSnap.exists && cSnap.data()?['bookingId'] == id) {
           tx.update(cRef, {'status': 'free', 'bookingId': null});
         }
@@ -310,6 +333,7 @@ class BookingProvider extends ChangeNotifier {
     final loc = lockers.byId(b.locationId);
     final newEnd = b.end.add(const Duration(hours: 1));
     if (loc != null) {
+      // The new end time may not be after the closing time of the locker point.
       final closes = DateTime(b.end.year, b.end.month, b.end.day, loc.closeHour);
       if (newEnd.isAfter(closes)) return '${loc.name} closes at ${loc.closeLabel}.';
     }

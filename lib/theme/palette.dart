@@ -1,3 +1,6 @@
+// Colour palette for the light and dark themes.
+// Screens read these colours through context.pal (see app_theme.dart).
+
 import 'package:material_ui/material_ui.dart';
 
 @immutable
@@ -26,14 +29,16 @@ class Palette extends ThemeExtension<Palette> {
     required this.warnBg,
     required this.warnBorder,
     required this.warnText,
-    required this.mapBg,
-    required this.mapRoad,
   });
 
+  // Backgrounds and text.
   final Color bg, surface, ink, muted, hint, border, outline;
+  // Brand blue and its soft tints.
   final Color primary, primaryTint, primaryTintText, slate, slateText;
+  // Status colours (free, pending, error).
   final Color green, greenBg, freeBorder, amber, amberBg, red, redBg;
-  final Color navy, warnBg, warnBorder, warnText, mapBg, mapRoad;
+  // Dark navy and the orange "cash payment" box.
+  final Color navy, warnBg, warnBorder, warnText;
 
   static const light = Palette(
     bg: Color(0xFFF7F8FA),
@@ -59,8 +64,6 @@ class Palette extends ThemeExtension<Palette> {
     warnBg: Color(0xFFFFF4EA),
     warnBorder: Color(0xFFFDBA74),
     warnText: Color(0xFF9A3412),
-    mapBg: Color(0xFFE9EEF6),
-    mapRoad: Color(0xFFFFFFFF),
   );
 
   static const dark = Palette(
@@ -87,10 +90,9 @@ class Palette extends ThemeExtension<Palette> {
     warnBg: Color(0xFF2A1B0F),
     warnBorder: Color(0xFF9A5B1A),
     warnText: Color(0xFFFDBA74),
-    mapBg: Color(0xFF16233A),
-    mapRoad: Color(0xFF0B1220),
   );
 
+  // The palette is fixed, so copying and blending simply return a palette.
   @override
   Palette copyWith() => this;
 

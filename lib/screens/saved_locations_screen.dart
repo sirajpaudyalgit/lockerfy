@@ -1,3 +1,5 @@
+// Lists the locker points that the customer saved with the bookmark button.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,7 @@ class SavedLocationsScreen extends StatelessWidget {
     final lockers = context.watch<LockerProvider>();
     final saved = lockers.savedLocations;
 
+    // Loading, error, empty or the list of saved locker points.
     Widget body;
     if (lockers.loading) {
       body = const LoadingList();

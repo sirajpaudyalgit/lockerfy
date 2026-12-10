@@ -1,6 +1,5 @@
-/// Shows the "Compartment just taken" screen once, on the first reservation after install.
-/// Set to false to disable the simulation.
-const bool kSimulateTakenOnce = true;
+// App-wide constant values.
 
+/// Contact details shown in the Support sheet.
 const String kSupportPhone = '+977 9800007890';
 const String kSupportEmail = 'support@lockerfy.com';

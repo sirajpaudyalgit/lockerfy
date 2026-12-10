@@ -1,3 +1,5 @@
+// Booking status pill and the booking card used in the Bookings list.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/models/booking.dart';
@@ -6,6 +8,7 @@ import 'package:lockerfy/utils/format.dart';
 import 'package:lockerfy/widgets/app_buttons.dart';
 import 'package:lockerfy/widgets/app_surfaces.dart';
 
+/// Coloured pill that names the booking status.
 class BookingStatusPill extends StatelessWidget {
   const BookingStatusPill({super.key, required this.booking});
   final Booking booking;
@@ -26,10 +29,13 @@ class BookingStatusPill extends StatelessWidget {
   }
 }
 
+/// Summary card of one booking with "View details" and an optional "Cancel" button.
 class BookingCard extends StatelessWidget {
   const BookingCard({super.key, required this.booking, required this.onView, this.onCancel});
   final Booking booking;
   final VoidCallback onView;
+
+  /// Only given for upcoming bookings. When null, the Cancel button is hidden.
   final VoidCallback? onCancel;
 
   @override

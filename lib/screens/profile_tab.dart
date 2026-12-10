@@ -1,3 +1,5 @@
+// Profile tab: account details, settings rows, log out and delete account.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,11 +19,13 @@ import 'package:lockerfy/widgets/sheets.dart';
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
 
+  /// Opens the login screen and clears the navigation history.
   void _toAuth(BuildContext context) {
     context.read<NavProvider>().setTab(0);
     Navigator.of(context).pushNamedAndRemoveUntil(Routes.auth, (r) => false);
   }
 
+  /// Lets the user pick a language. The choice is saved, but the screens stay in English.
   Future<void> _language(BuildContext context) async {
     final settings = context.read<SettingsProvider>();
     final picked = await showAppSheet<String>(
@@ -52,6 +56,8 @@ class ProfileTab extends StatelessWidget {
     toast(context, 'Language saved. Screens stay in English in this demo build.');
   }
 
+  /// Deletes the account after the customer confirms with their password.
+  /// Upcoming bookings are cancelled first so that no compartment stays blocked.
   Future<void> _delete(BuildContext context) async {
     final password = await showAppSheet<String>(context, builder: (_) => const _DeleteSheet());
     if (password == null || !context.mounted) return;
@@ -76,6 +82,7 @@ class ProfileTab extends StatelessWidget {
     final name = auth.displayName;
     final sub = auth.user?.contact ?? '';
 
+    // One row of the settings card. [last] hides the divider under the final row.
     Widget row(String label,
         {String? trailing, bool chevron = true, required VoidCallback onTap, bool last = false}) {
       return Column(
@@ -83,7 +90,7 @@ class ProfileTab extends StatelessWidget {
           InkWell(
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 57),
+              constraints: const BoxConstraints(minHeight: 57), // comfortable tap target
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
@@ -111,6 +118,7 @@ class ProfileTab extends StatelessWidget {
         children: [
           Row(
             children: [
+              // Blue circle with the initials of the user's name.
               Container(
                 width: 84,
                 height: 84,
@@ -173,6 +181,8 @@ class ProfileTab extends StatelessWidget {
   }
 }
 
+/// Bottom sheet that asks for the password before an account is deleted.
+/// Returns the password, or null when the user keeps the account.
 class _DeleteSheet extends StatefulWidget {
   const _DeleteSheet();
 

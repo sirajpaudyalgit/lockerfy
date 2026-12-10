@@ -1,7 +1,11 @@
+// The two button styles used in the whole app.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/theme/app_theme.dart';
 
+/// Filled blue button for the main action of a screen.
+/// While [loading] is true it shows a spinner and ignores taps (prevents double taps).
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -50,6 +54,9 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
+/// White button with an outline for secondary actions.
+/// Pass a [color] for the text (for example red for "Cancel").
+/// A null [onPressed] shows the button as disabled.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,

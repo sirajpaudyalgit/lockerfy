@@ -1,7 +1,10 @@
+// Reusable surfaces: cards, rows of details, status pills, prices and banners.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/theme/app_theme.dart';
 
+/// White rounded card with a thin border. Becomes tappable when [onTap] is given.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -23,7 +26,7 @@ class AppCard extends StatelessWidget {
     final p = context.pal;
     return Material(
       color: color ?? p.surface,
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.antiAlias, // keeps the tap ripple inside the rounded corners
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
         side: BorderSide(color: p.border),
@@ -36,6 +39,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
+/// One label/value pair for [RowsCard]. [big] shows the value in a large size (prices).
 class KV {
   const KV(this.label, this.value, {this.big = false});
   final String label;
@@ -43,6 +47,7 @@ class KV {
   final bool big;
 }
 
+/// A card that lists label/value rows separated by thin lines.
 class RowsCard extends StatelessWidget {
   const RowsCard({super.key, required this.rows});
   final List<KV> rows;
@@ -63,6 +68,7 @@ class RowsCard extends StatelessWidget {
                 children: [
                   Text(rows[i].label, style: ts(context, 16, color: p.muted)),
                   const SizedBox(width: 12),
+                  // Expanded + ellipsis stops long values from overflowing.
                   Expanded(
                     child: Text(
                       rows[i].value,
@@ -84,6 +90,7 @@ class RowsCard extends StatelessWidget {
   }
 }
 
+/// Small rounded label such as "6 free" or "Payment pending".
 class StatusPill extends StatelessWidget {
   const StatusPill({super.key, required this.text, required this.bg, required this.fg, this.size = 13});
   final String text;
@@ -101,6 +108,7 @@ class StatusPill extends StatelessWidget {
   }
 }
 
+/// Price in the form "NPR 40/hr" (a bold amount and a lighter unit).
 class PricePair extends StatelessWidget {
   const PricePair({super.key, required this.price, this.size = 17, this.unit = '/hr'});
   final int price;
@@ -118,6 +126,7 @@ class PricePair extends StatelessWidget {
   }
 }
 
+/// Light blue information box. The [bold] part is shown in bold, followed by [rest].
 class InfoBanner extends StatelessWidget {
   const InfoBanner({super.key, required this.bold, required this.rest});
   final String bold;
@@ -140,6 +149,7 @@ class InfoBanner extends StatelessWidget {
   }
 }
 
+/// Shows a short message at the bottom of the screen and replaces any message already shown.
 void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

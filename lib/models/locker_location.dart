@@ -1,5 +1,9 @@
+// Data models for locker points and their compartments.
+
+// Compartment rows: A is small, B is medium, C is large.
 const _rowLetters = 'ABC';
 
+/// Compartment sizes with their hourly price in NPR.
 enum SizeKind {
   small('Small', 'phone, wallet', 40),
   medium('Medium', 'backpack, laptop', 60),
@@ -13,6 +17,7 @@ enum SizeKind {
 
 enum CompartmentStatus { free, booked, out }
 
+/// Converts a layout letter (F, B or O) into a status.
 CompartmentStatus _parseChar(String c) {
   switch (c) {
     case 'F':
@@ -35,6 +40,7 @@ String _statusChar(CompartmentStatus s) {
   }
 }
 
+/// One locker compartment, for example A01 (small) or C04 (large).
 class Compartment {
   Compartment({required this.id, required this.size, required this.status});
   final String id;
@@ -42,6 +48,7 @@ class Compartment {
   CompartmentStatus status;
 }
 
+/// A locker point such as "Thamel Storage Point" with 12 compartments.
 class LockerLocation {
   LockerLocation({
     required this.id,
@@ -65,16 +72,18 @@ class LockerLocation {
   double lng;
   final List<Compartment> compartments;
 
-  /// A01 .. C04 (row A small, B medium, C large).
+  /// A01 .. C04 (row A small, row B medium, row C large).
   static final List<String> compartmentIds = [
     for (var i = 0; i < 12; i++) '${_rowLetters[i ~/ 4]}0${i % 4 + 1}',
   ];
 
+  /// The size of a compartment follows from its row letter.
   static SizeKind sizeForId(String id) {
     final i = _rowLetters.indexOf(id[0]);
     return SizeKind.values[i < 0 ? 0 : i];
   }
 
+  /// Creates the 12 compartments from a layout string such as "FBFOFBBFOFFB".
   static List<Compartment> _build(String layout) {
     final list = <Compartment>[];
     for (var i = 0; i < 12; i++) {
@@ -97,6 +106,7 @@ class LockerLocation {
     }
   }
 
+  /// Copies changed fields from a Firestore document into this object.
   void updateFromMap(Map<String, dynamic> d) {
     name = (d['name'] as String?) ?? name;
     address = (d['address'] as String?) ?? address;
@@ -108,6 +118,7 @@ class LockerLocation {
   }
 
   factory LockerLocation.fromMap(String id, Map<String, dynamic> d) {
+    // Start with safe defaults, then fill in what the document contains.
     final loc = LockerLocation(
       id: id,
       name: 'Locker point',
@@ -122,6 +133,7 @@ class LockerLocation {
     return loc;
   }
 
+  /// Fields stored in the Firestore document (compartments are stored separately).
   Map<String, dynamic> toMap() => {
         'name': name,
         'address': address,
@@ -132,6 +144,7 @@ class LockerLocation {
         'lng': lng,
       };
 
+  /// Number of free compartments, optionally for one size only.
   int freeCount([SizeKind? size]) => compartments
       .where((c) => c.status == CompartmentStatus.free && (size == null || c.size == size))
       .length;
@@ -156,7 +169,7 @@ class LockerLocation {
 }
 
 /// Demo locker points loaded by the admin ("Load demo locker points").
-/// Booked compartments (B) are loaded as free because no bookings exist yet.
+/// Booked compartments (B) are saved as free because no bookings exist yet.
 List<LockerLocation> seedLocations() => [
       LockerLocation(
         id: 'thamel',

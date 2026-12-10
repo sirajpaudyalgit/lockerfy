@@ -1,3 +1,6 @@
+// Step 2 of the reservation: choose how long the locker is needed.
+// Shows the start and end time and the estimated cash total.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -14,8 +17,10 @@ import 'package:lockerfy/widgets/state_views.dart';
 class DurationScreen extends StatelessWidget {
   const DurationScreen({super.key});
 
+  /// The quick duration choices in hours. "Custom" opens a dialog.
   static const _options = [1, 2, 4, 8];
 
+  /// Asks for a custom number of hours (1 to 24).
   Future<void> _custom(BuildContext context) async {
     final provider = context.read<BookingProvider>();
     final hours = await showDialog<int>(
@@ -26,6 +31,7 @@ class DurationScreen extends StatelessWidget {
     provider.setHours(hours, custom: true);
   }
 
+  /// Lets the customer change the start time. A time in the past moves to tomorrow.
   Future<void> _pickStart(BuildContext context) async {
     final provider = context.read<BookingProvider>();
     final t = await showTimePicker(
@@ -49,6 +55,7 @@ class DurationScreen extends StatelessWidget {
     final comp = b.draftCompartment;
     final loc = b.draftLocation;
 
+    // Safety net: this screen needs a compartment chosen on the previous screen.
     if (comp == null || loc == null) {
       return Scaffold(
         body: SafeArea(
@@ -73,8 +80,10 @@ class DurationScreen extends StatelessWidget {
     }
 
     final hours = b.draftHours;
+    // "Custom" is highlighted when the hours are not one of the quick choices.
     final isCustom = b.customHours || !_options.contains(hours);
 
+    // One duration chip. Expanded gives all five chips the same width.
     Widget chip(String label, bool selected, VoidCallback onTap) => Expanded(
           child: Semantics(
             button: true,
@@ -129,6 +138,7 @@ class DurationScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    // Start and end time. Tapping the card opens the time picker.
                     AppCard(
                       onTap: () => _pickStart(context),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -162,6 +172,7 @@ class DurationScreen extends StatelessWidget {
                           style: ts(context, 13, color: p.muted)),
                     ),
                     const SizedBox(height: 12),
+                    // Cost breakdown: rate x hours = estimated total.
                     AppCard(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       child: Column(
@@ -225,6 +236,7 @@ class DurationScreen extends StatelessWidget {
   }
 }
 
+/// Dialog for a custom number of hours. Returns the hours, or null if cancelled.
 class _CustomHoursDialog extends StatefulWidget {
   const _CustomHoursDialog({required this.initial});
   final int initial;
@@ -235,7 +247,7 @@ class _CustomHoursDialog extends StatefulWidget {
 
 class _CustomHoursDialogState extends State<_CustomHoursDialog> {
   final _key = GlobalKey<FormState>();
-  final TextEditingController _c = TextEditingController();
+  final TextEditingController _c = TextEditingController(); // starts empty; the hint explains the input
 
   @override
   void dispose() {
@@ -250,6 +262,7 @@ class _CustomHoursDialogState extends State<_CustomHoursDialog> {
       title: Text('Custom duration', style: ts(context, 20, w: FontWeight.w800)),
       content: Form(
         key: _key,
+        // mainAxisSize.min makes the dialog only as tall as the field (no empty space).
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

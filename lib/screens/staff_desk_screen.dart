@@ -1,3 +1,6 @@
+// Staff "Locker Desk": all bookings in one list, with search and filters.
+// Staff open a booking to confirm arrival and cash payment, or to mark the bag collected.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -16,7 +19,8 @@ import 'package:lockerfy/widgets/nav_widgets.dart';
 import 'package:lockerfy/widgets/sheets.dart';
 import 'package:lockerfy/widgets/state_views.dart';
 
-/// Pill used on the desk: "Awaiting arrival" for bookings that have not been verified yet.
+/// Status pill for the desk. A reserved booking is shown as "Awaiting arrival",
+/// because staff are waiting for the customer.
 Widget _deskPill(BuildContext context, Booking b) {
   final p = context.pal;
   if (b.status == BookingStatus.reserved) {
@@ -25,6 +29,7 @@ Widget _deskPill(BuildContext context, Booking b) {
   return BookingStatusPill(booking: b);
 }
 
+/// Sort order of the list: bookings that need action come first.
 int _order(BookingStatus s) {
   switch (s) {
     case BookingStatus.reserved:
@@ -49,6 +54,7 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
   final _search = TextEditingController();
   int _filter = 0;
 
+  // Filter chips and the booking status that each one shows (null = all).
   static const _labels = ['All', 'Awaiting', 'Active', 'Done', 'Cancelled'];
   static const List<BookingStatus?> _statuses = [
     null,
@@ -64,6 +70,7 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
     super.dispose();
   }
 
+  /// Asks for confirmation, then signs the staff member out.
   Future<void> _logout() async {
     final ok = await confirmLogout(context,
         message: 'You will need to sign in again to use the Locker Desk.');
@@ -76,6 +83,7 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _DeskDetailPage(bookingId: b.id)));
   }
 
+  /// A small summary tile (Awaiting, Active, Cash in).
   Widget _tile(BuildContext context, String label, String value, Color bg, Color fg) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -99,6 +107,7 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
     final p = context.pal;
     final auth = context.watch<AuthProvider>();
 
+    // Safety net: only staff may see this screen.
     if (!auth.isStaff) {
       return Scaffold(
         body: SafeArea(
@@ -115,11 +124,13 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
       );
     }
 
+    // Numbers for the summary tiles.
     final all = context.watch<BookingProvider>().all;
     final awaiting = all.where((b) => b.status == BookingStatus.reserved).length;
     final active = all.where((b) => b.status == BookingStatus.active).length;
     final cash = all.where((b) => b.cashPaid).fold<int>(0, (sum, b) => sum + b.total);
 
+    // Apply the search text and the selected filter, then sort the result.
     final q = _search.text.trim().toLowerCase();
     final status = _statuses[_filter];
     final items = all.where((b) {
@@ -137,6 +148,7 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
         return _order(a.status) <= 1 ? a.start.compareTo(b.start) : b.start.compareTo(a.start);
       });
 
+    // Decide what the list area shows: no bookings at all, no match, or the cards.
     Widget list;
     if (all.isEmpty) {
       list = const EmptyState(
@@ -271,10 +283,15 @@ class _StaffDeskScreenState extends State<StaffDeskScreen> {
   }
 }
 
+/// Detail page of one booking for staff. It contains the actions that change the booking.
+/// The page keeps only the booking id and reads the live booking each time it builds,
+/// so it always shows the latest status.
 class _DeskDetailPage extends StatelessWidget {
   const _DeskDetailPage({required this.bookingId});
   final String bookingId;
 
+  /// Staff confirm that the customer arrived and that the cash was received.
+  /// The booking becomes active after the confirmation.
   Future<void> _arrivedAndPaid(BuildContext context, Booking b) async {
     final ok = await showAppSheet<bool>(
       context,
@@ -301,7 +318,8 @@ class _DeskDetailPage extends StatelessWidget {
     toast(context, err ?? 'Arrival verified and NPR ${b.total} recorded. Locker is now active.');
   }
 
-
+  /// Staff confirm that the bag was collected. The booking completes
+  /// and the compartment can be booked again.
   Future<void> _collected(BuildContext context, Booking b) async {
     final ok = await showAppSheet<bool>(
       context,
@@ -325,7 +343,6 @@ class _DeskDetailPage extends StatelessWidget {
     toast(context, err ?? 'Booking completed. Locker released.');
   }
 
-
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
@@ -342,7 +359,7 @@ class _DeskDetailPage extends StatelessWidget {
                   child: EmptyState(
                     icon: Icons.event_busy_outlined,
                     title: 'Booking not found',
-                    message: 'This booking is no longer on this device.',
+                    message: 'This booking is no longer available.',
                   ),
                 ),
               ),
@@ -352,6 +369,7 @@ class _DeskDetailPage extends StatelessWidget {
       );
     }
 
+    // Payment text for the details card.
     final String paymentLabel;
     switch (b.status) {
       case BookingStatus.cancelled:
@@ -360,6 +378,7 @@ class _DeskDetailPage extends StatelessWidget {
         paymentLabel = b.cashPaid ? 'Received' : 'Pending';
     }
 
+    // The available action depends on the booking status.
     Widget action;
     switch (b.status) {
       case BookingStatus.reserved:
@@ -399,6 +418,7 @@ class _DeskDetailPage extends StatelessWidget {
             Text('Only staff can mark cash as paid. Customers cannot change payment status.',
                 style: ts(context, 15, color: p.muted, height: 1.4)),
             const SizedBox(height: 16),
+            // Activity record: every step of the booking with its time.
             AppCard(
               padding: const EdgeInsets.all(16),
               child: SizedBox(

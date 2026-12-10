@@ -1,3 +1,5 @@
+// Checks whether the phone can reach the internet.
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -9,8 +11,9 @@ class ConnectivityProvider extends ChangeNotifier {
   bool get online => _online;
   bool get checking => _checking;
 
+  /// Looks up a well-known host. If the lookup fails, the phone is treated as offline.
   Future<void> check() async {
-    if (_checking) return;
+    if (_checking) return; // ignore repeated taps while a check is running
     _checking = true;
     notifyListeners();
     bool ok;

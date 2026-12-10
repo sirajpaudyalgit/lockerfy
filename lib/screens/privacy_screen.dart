@@ -1,3 +1,5 @@
+// Privacy and terms: short text sections in cards.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/theme/app_theme.dart';
@@ -7,9 +9,10 @@ import 'package:lockerfy/widgets/nav_widgets.dart';
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
+  // Each entry is a section title and its text.
   static const _sections = [
     ('Your data',
-        'Everything you enter stays on this phone. Lockerfy has no server, no analytics and no ads. Deleting your account removes your bookings from this device.'),
+        'Your account and bookings are stored securely in Google Firebase. Lockerfy has no analytics and no ads. Deleting your account cancels your upcoming bookings and removes your profile.'),
     ('Cash payments',
         'Payment is only made in cash at the locker. A booking is not paid until staff record your cash. The reference code is not a receipt.'),
     ('Cancellations',

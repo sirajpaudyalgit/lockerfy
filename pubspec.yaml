@@ -1,6 +1,6 @@
 name: lockerfy
-description: Lockerfy - reserve lockers, pay cash on arrival (university prototype).
-publish_to: 'none'
+description: Lockerfy - reserve lockers and pay cash on arrival (university project).
+publish_to: 'none' # this app is not published on pub.dev
 version: 1.0.0+1
 
 environment:
@@ -9,13 +9,22 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # UI: Material widgets (moved to their own package in newer Flutter versions).
+  material_ui: any # keep the version that "flutter pub add material_ui" wrote
+
+  # State management and local settings.
   provider: ^6.1.2
   shared_preferences: ^2.3.2
+
+  # Inter font used in the whole app.
   google_fonts: ^6.2.1
-  material_ui: ^1.12.0
-  firebase_core: ^5.2.0
-  firebase_auth: ^7.1.0
-  cloud_firestore: ^7.2.0
+
+  # Firebase backend: sign-in, database and the base plugin.
+  # Keep the versions that "flutter pub add" wrote in your own pubspec.yaml.
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
 
 dev_dependencies:
   flutter_test:

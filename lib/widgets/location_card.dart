@@ -1,3 +1,5 @@
+// Card for one locker point in the Home, Explore and Saved lists.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/models/locker_location.dart';
@@ -15,7 +17,11 @@ class LocationCard extends StatelessWidget {
 
   final LockerLocation location;
   final VoidCallback onTap;
+
+  /// Home shows a small locker icon; Explore does not.
   final bool showIcon;
+
+  /// When a size filter is active, the price and free count refer to that size only.
   final SizeKind? size;
 
   @override
@@ -23,6 +29,7 @@ class LocationCard extends StatelessWidget {
     final p = context.pal;
     final free = location.freeCount(size);
     final rate = size?.rate ?? location.minRate;
+    // One clear sentence for screen readers instead of many separate texts.
     return Semantics(
       button: true,
       label:
@@ -42,6 +49,7 @@ class LocationCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
               ],
+              // Name and details take the remaining width; long names wrap or end with "...".
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

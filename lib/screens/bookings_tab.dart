@@ -1,3 +1,6 @@
+// Bookings tab: the customer's bookings in four groups
+// (Upcoming, Active, Done, Cancelled) with a cancel action.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +30,7 @@ class BookingsTab extends StatefulWidget {
 class _BookingsTabState extends State<BookingsTab> {
   int _tab = 0;
 
+  // The four tabs and the booking status that each tab shows.
   static const _labels = ['Upcoming', 'Active', 'Done', 'Cancelled'];
   static const _statuses = [
     BookingStatus.reserved,
@@ -34,6 +38,8 @@ class _BookingsTabState extends State<BookingsTab> {
     BookingStatus.completed,
     BookingStatus.cancelled,
   ];
+
+  // Title and message of the empty view for each tab.
   static const _emptyText = [
     ('No upcoming bookings', 'Reserve a locker and it will show up here.'),
     ('No active lockers', 'Your locker becomes active once staff record your cash payment.'),
@@ -41,6 +47,7 @@ class _BookingsTabState extends State<BookingsTab> {
     ('No cancelled bookings', 'Bookings you cancel will appear here.'),
   ];
 
+  /// Asks for confirmation, then cancels the booking and frees the compartment.
   Future<void> _cancel(Booking b) async {
     final p = context.pal;
     final started = DateTime.now().isAfter(b.start);
@@ -52,6 +59,7 @@ class _BookingsTabState extends State<BookingsTab> {
           Text('Cancel this booking?', style: ts(ctx, 26, w: FontWeight.w800)),
           const SizedBox(height: 10),
           Text(
+            // The message changes if the start time has already passed.
             started
                 ? 'Locker ${b.compartmentId} at ${b.locationName} will be released. The start time has passed, so staff may note this as a late cancellation. You have not paid anything yet.'
                 : 'Locker ${b.compartmentId} at ${b.locationName} will be released. Cancelling before ${fmtTime(b.start)} is free. You have not paid anything yet.',
@@ -70,9 +78,9 @@ class _BookingsTabState extends State<BookingsTab> {
     toast(context, err ?? 'Booking cancelled. Locker ${b.compartmentId} released.');
   }
 
-
   @override
   Widget build(BuildContext context) {
+    // Without internet the tab shows the offline view with the saved bookings.
     final conn = context.watch<ConnectivityProvider>();
     if (!conn.online) return const OfflineView();
 
@@ -87,6 +95,7 @@ class _BookingsTabState extends State<BookingsTab> {
         icon: Icons.calendar_today_outlined,
         title: _emptyText[_tab].$1,
         message: _emptyText[_tab].$2,
+        // Only the "Upcoming" tab offers a shortcut to the Home tab.
         actionLabel: _tab == 0 ? 'Find a locker' : null,
         onAction: _tab == 0 ? () => context.read<NavProvider>().setTab(0) : null,
       );
@@ -99,6 +108,7 @@ class _BookingsTabState extends State<BookingsTab> {
               child: BookingCard(
                 booking: b,
                 onView: () => Navigator.of(context).pushNamed(Routes.booking, arguments: b.id),
+                // Only upcoming bookings can be cancelled by the customer.
                 onCancel: b.status == BookingStatus.reserved ? () => _cancel(b) : null,
               ),
             ),

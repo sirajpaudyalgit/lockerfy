@@ -1,3 +1,6 @@
+// Shown when someone else reserved the chosen compartment first.
+// Offers up to three free compartments as alternatives.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +22,7 @@ class CompartmentTakenScreen extends StatelessWidget {
     final loc = b.draftLocation;
     final taken = b.draftCompartment;
 
+    // Build the list of alternatives: free compartments, same size first.
     final alternatives = <Compartment>[];
     if (loc != null) {
       final free = loc.compartments
@@ -76,6 +80,8 @@ class CompartmentTakenScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: AppCard(
                             onTap: () {
+                              // Select the alternative and go straight to the duration step.
+                              // The stack is cleared back to the compartments screen.
                               context.read<BookingProvider>().selectCompartment(c);
                               Navigator.of(context).pushNamedAndRemoveUntil(
                                 Routes.duration,

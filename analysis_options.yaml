@@ -1,3 +1,4 @@
+# Code-quality rules checked by "flutter analyze".
 analyzer:
   exclude:
     - build/**
@@ -7,6 +8,7 @@ include: package:flutter_lints/flutter.yaml
 
 linter:
   rules:
+    # The recommended "const" rules are switched off to keep the code easier to read.
     prefer_const_constructors: false
     prefer_const_literals_to_create_immutables: false
     prefer_const_declarations: false

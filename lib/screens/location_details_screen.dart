@@ -1,3 +1,5 @@
+// Details of one locker point: address, opening time, directions, support and prices.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +16,7 @@ import 'package:lockerfy/widgets/nav_widgets.dart';
 import 'package:lockerfy/widgets/sheets.dart';
 import 'package:lockerfy/widgets/state_views.dart';
 
+/// Asks the user to sign in before reserving. Used by this screen and the review screen.
 Future<void> showGuestDialog(BuildContext context) async {
   final go = await showDialog<bool>(
     context: context,
@@ -38,10 +41,12 @@ class LocationDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    // The location id is passed as the route argument.
     final id = routeArg(context);
     final lockers = context.watch<LockerProvider>();
     final loc = id == null ? null : lockers.byId(id);
 
+    // The locker point may have been deleted by the admin while this screen was open.
     if (loc == null) {
       return Scaffold(
         body: SafeArea(
@@ -65,6 +70,7 @@ class LocationDetailsScreen extends StatelessWidget {
 
     final saved = lockers.isSaved(loc.id);
 
+    /// Starts the reservation flow after checking the account, connection and free space.
     Future<void> select() async {
       final auth = context.read<AuthProvider>();
       if (!auth.isSignedIn) {
@@ -87,6 +93,7 @@ class LocationDetailsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            // The scrolling content takes all space above the fixed bottom bar.
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -95,6 +102,7 @@ class LocationDetailsScreen extends StatelessWidget {
                     children: [
                       const BackSquare(),
                       const Spacer(),
+                      // Bookmark button: saves or removes this locker point.
                       Tooltip(
                         message: saved ? 'Remove from saved locations' : 'Save location',
                         child: Material(
@@ -150,6 +158,7 @@ class LocationDetailsScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Column(
                       children: [
+                        // One row per size, with a divider between the rows.
                         for (var i = 0; i < SizeKind.values.length; i++) ...[
                           if (i > 0) Divider(height: 1, color: p.border),
                           Padding(
@@ -174,6 +183,7 @@ class LocationDetailsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            // Fixed bottom bar with the starting price and the main action.
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Row(

@@ -1,3 +1,6 @@
+// Shown in the Bookings tab when the phone has no internet connection.
+// Bookings that are already saved on the phone stay visible.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +22,8 @@ class OfflineView extends StatelessWidget {
     final p = context.pal;
     final conn = context.watch<ConnectivityProvider>();
     final bookings = context.watch<BookingProvider>();
+
+    // Active bookings first, then upcoming ones.
     final saved = [
       ...bookings.withStatus(BookingStatus.active),
       ...bookings.withStatus(BookingStatus.reserved),
@@ -26,6 +31,7 @@ class OfflineView extends StatelessWidget {
 
     return Column(
       children: [
+        // Dark banner at the top. The top padding keeps it below the status bar.
         Container(
           width: double.infinity,
           color: p.navy,
@@ -56,7 +62,7 @@ class OfflineView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: PrimaryButton(
                   label: 'Try again',
-                  loading: conn.checking,
+                  loading: conn.checking, // spinner while the check runs
                   onPressed: () => context.read<ConnectivityProvider>().check(),
                 ),
               ),

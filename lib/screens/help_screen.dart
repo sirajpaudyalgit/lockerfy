@@ -1,3 +1,5 @@
+// Help and support: searchable FAQ and a button to report an issue.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/routes.dart';
@@ -16,8 +18,9 @@ class HelpScreen extends StatefulWidget {
 
 class _HelpScreenState extends State<HelpScreen> {
   final _q = TextEditingController();
-  int? _open;
+  int? _open; // index of the open question, or null when all are closed
 
+  // Each entry is a question and its answer.
   static const _faq = [
     ('How do I reserve a locker?',
         'Pick a location, choose a free compartment, choose how long you need it, then confirm. You will get a booking reference to show staff.'),
@@ -38,6 +41,7 @@ class _HelpScreenState extends State<HelpScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    // Keep only the questions whose text contains the search words.
     final query = _q.text.trim().toLowerCase();
     final items = _faq
         .where((f) => query.isEmpty || f.$1.toLowerCase().contains(query) || f.$2.toLowerCase().contains(query))
@@ -56,7 +60,7 @@ class _HelpScreenState extends State<HelpScreen> {
             AppTextField(
               controller: _q,
               hint: 'Search help topics',
-              onChanged: (_) => setState(() => _open = null),
+              onChanged: (_) => setState(() => _open = null), // close any open answer when searching
             ),
             const SizedBox(height: 22),
             Text('Popular questions', style: ts(context, 20, w: FontWeight.w800)),
@@ -71,6 +75,7 @@ class _HelpScreenState extends State<HelpScreen> {
                   : Column(
                       children: [
                         for (var i = 0; i < items.length; i++) ...[
+                          // The question row. Tapping it opens or closes the answer.
                           Semantics(
                             button: true,
                             expanded: _open == i,
@@ -83,7 +88,7 @@ class _HelpScreenState extends State<HelpScreen> {
                                   children: [
                                     Expanded(child: Text(items[i].$1, style: ts(context, 17))),
                                     AnimatedRotation(
-                                      turns: _open == i ? 0.5 : 0,
+                                      turns: _open == i ? 0.5 : 0, // the arrow turns upside down when open
                                       duration: const Duration(milliseconds: 180),
                                       child: Icon(Icons.expand_more, color: p.muted),
                                     ),
@@ -92,6 +97,7 @@ class _HelpScreenState extends State<HelpScreen> {
                               ),
                             ),
                           ),
+                          // The answer slides open smoothly (AnimatedSize).
                           AnimatedSize(
                             duration: const Duration(milliseconds: 200),
                             alignment: Alignment.topCenter,

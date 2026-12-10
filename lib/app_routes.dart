@@ -1,3 +1,5 @@
+// Maps every route name to the screen that it opens.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/routes.dart';
@@ -24,7 +26,7 @@ final Map<String, WidgetBuilder> appRoutes = {
   Routes.splash: (_) => const SplashScreen(),
   Routes.onboarding: (_) => const OnboardingScreen(),
   Routes.auth: (_) => const AuthScreen(),
-  Routes.home: (_) => const MainShell(),
+  Routes.home: (_) => const MainShell(), // holds the four bottom-navigation tabs
   Routes.location: (_) => const LocationDetailsScreen(),
   Routes.compartments: (_) => const CompartmentsScreen(),
   Routes.duration: (_) => const DurationScreen(),

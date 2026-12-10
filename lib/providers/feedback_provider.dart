@@ -1,3 +1,5 @@
+// Saves and loads customer feedback and issue reports (Firestore).
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -30,6 +32,7 @@ class FeedbackProvider extends ChangeNotifier {
     _entries = [];
     _issues = [];
     if (uid != null && (role == 'customer' || role == 'admin')) {
+      // The admin reads a whole collection; a customer only reads documents with their uid.
       Query<Map<String, dynamic>> scope(String name) {
         final col = _db.collection(name);
         return role == 'admin' ? col : col.where('uid', isEqualTo: uid);
@@ -37,7 +40,7 @@ class FeedbackProvider extends ChangeNotifier {
 
       _fbSub = scope('feedback').snapshots().listen((snap) {
         _entries = [for (final d in snap.docs) FeedbackEntry.fromMap(d.id, d.data())]
-          ..sort((a, b) => b.at.compareTo(a.at));
+          ..sort((a, b) => b.at.compareTo(a.at)); // newest first
         notifyListeners();
       }, onError: (Object _) {});
 
@@ -50,6 +53,8 @@ class FeedbackProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Saves a rating and comment. Errors are only logged, so the screen never freezes
+  /// (Firestore also keeps writes made offline and sends them later).
   Future<void> add(int rating, String comment) async {
     final uid = _uid;
     if (uid == null) return;

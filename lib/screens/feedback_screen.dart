@@ -1,3 +1,5 @@
+// Feedback form: a 1 to 5 star rating with a comment, and the list of saved feedback.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,7 +21,7 @@ class FeedbackScreen extends StatefulWidget {
 class _FeedbackScreenState extends State<FeedbackScreen> {
   final _formKey = GlobalKey<FormState>();
   final _comment = TextEditingController();
-  int _rating = 0;
+  int _rating = 0; // 0 means "not chosen yet"
   bool _ratingError = false;
 
   @override
@@ -28,6 +30,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     super.dispose();
   }
 
+  /// Validates the rating and comment, saves them and clears the form.
   void _save() {
     FocusScope.of(context).unfocus();
     final ok = _formKey.currentState!.validate();
@@ -38,14 +41,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       _rating = 0;
       _comment.clear();
     });
-    toast(context, 'Thank you. Feedback saved on this device.');
+    toast(context, 'Thank you. Your feedback was sent.');
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final fb = context.watch<FeedbackProvider>();
-    const star = Color(0xFFF59E0B);
+    const star = Color(0xFFF59E0B); // gold colour of the stars
 
     return Scaffold(
       body: SafeArea(
@@ -62,6 +65,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               Text('Rate your experience and tell us what to improve.',
                   style: ts(context, 16, color: p.muted, height: 1.4)),
               const SizedBox(height: 14),
+              // Five tappable stars. Stars up to the chosen rating are filled.
               Row(
                 children: [
                   for (var i = 1; i <= 5; i++)

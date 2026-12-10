@@ -1,3 +1,6 @@
+// Step 3 of the reservation: the customer reviews the booking, accepts the
+// cash-payment terms and confirms.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -22,12 +25,14 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  bool _accepted = true;
+  bool _accepted = true; // the terms checkbox is ticked by default (as in the design)
   bool _termsError = false;
-  bool _busy = false;
+  bool _busy = false; // true while the reservation is being saved
 
+  /// Checks everything, then creates the booking.
+  /// Three results: success, "compartment just taken", or an error message.
   Future<void> _confirm() async {
-    if (_busy) return;
+    if (_busy) return; // ignore double taps
     if (!_accepted) {
       setState(() => _termsError = true);
       return;
@@ -42,10 +47,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
       toast(context, 'You are offline. New reservations need internet.');
       return;
     }
+    // Read everything from the context BEFORE the first await below.
     final bookings = context.read<BookingProvider>();
     final lockers = context.read<LockerProvider>();
     final name = auth.displayName;
     setState(() => _busy = true);
+    // Short pause so the loading spinner is visible.
     await Future<void>.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
     final res = await bookings.confirm(lockers, name);
@@ -53,6 +60,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     setState(() => _busy = false);
     final nav = Navigator.of(context);
     if (res.booking != null) {
+      // pushReplacement removes the review screen, so Back does not return to it.
       nav.pushReplacementNamed(Routes.confirmation, arguments: res.booking!.id);
     } else if (res.taken) {
       nav.pushNamed(Routes.taken);
@@ -68,6 +76,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final comp = b.draftCompartment;
     final loc = b.draftLocation;
 
+    // Safety net: this screen needs a finished draft from the previous steps.
     if (comp == null || loc == null) {
       return Scaffold(
         body: SafeArea(
@@ -114,6 +123,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       KV('Duration', fmtDuration(b.draftHours)),
                     ]),
                     const SizedBox(height: 14),
+                    // Orange box that explains that cash is the only payment method.
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
@@ -146,6 +156,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    // Terms checkbox, drawn by hand to match the design.
                     Semantics(
                       checked: _accepted,
                       label: 'I accept the cash payment and cancellation terms',

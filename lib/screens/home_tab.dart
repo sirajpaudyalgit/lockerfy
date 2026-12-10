@@ -1,3 +1,5 @@
+// Home tab: greeting, search, quick filters, saved lockers and nearby lockers.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +23,8 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   final _search = TextEditingController();
+
+  // Quick filters. "Near me" is on by default and sorts by distance.
   bool _near = true;
   bool _open = false;
   bool _large = false;
@@ -31,8 +35,10 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
+  /// True when the user has changed anything from the default state.
   bool get _dirty => _search.text.trim().isNotEmpty || _open || _large;
 
+  /// Resets the search text and all filters.
   void _clear() {
     setState(() {
       _search.clear();
@@ -42,6 +48,7 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
+  /// One tappable card per locker point, with spacing between the cards.
   List<Widget> _cards(List<LockerLocation> list) => [
         for (final l in list)
           Padding(
@@ -58,6 +65,8 @@ class _HomeTabState extends State<HomeTab> {
     final p = context.pal;
     final lockers = context.watch<LockerProvider>();
     final auth = context.watch<AuthProvider>();
+
+    // Apply the search text and filters, then split into saved and other locker points.
     final results = lockers.search(
       query: _search.text,
       openNow: _open,
@@ -78,6 +87,7 @@ class _HomeTabState extends State<HomeTab> {
           ),
         );
 
+    // Decide what the list area shows: loading, error, empty, or the two sections.
     final sections = <Widget>[];
     if (lockers.loading) {
       sections.addAll([sectionTitle('Nearby'), const LoadingList()]);
@@ -100,7 +110,7 @@ class _HomeTabState extends State<HomeTab> {
       sections.add(sectionTitle(
         'Nearby',
         trailing: TextButton(
-          onPressed: () => context.read<NavProvider>().setTab(1),
+          onPressed: () => context.read<NavProvider>().setTab(1), // opens the Explore tab
           style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
           child: Text('See all', style: ts(context, 17, w: FontWeight.w700, color: p.primary)),
         ),
@@ -128,7 +138,7 @@ class _HomeTabState extends State<HomeTab> {
           AppTextField(
             controller: _search,
             hint: 'Search Thamel, Baneshwor...',
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() {}), // rebuild so the results follow the text
             textInputAction: TextInputAction.search,
             prefix: Icon(Icons.search, color: p.muted),
             suffix: _search.text.isEmpty
@@ -140,7 +150,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
           ),
           const SizedBox(height: 16),
-                    ChipRow(
+          ChipRow(
             labels: const ['Near me', 'Open now', 'Large bags'],
             isSelected: (i) => [_near, _open, _large][i],
             onTap: (i) => setState(() {

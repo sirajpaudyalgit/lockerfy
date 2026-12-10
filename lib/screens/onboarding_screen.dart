@@ -1,3 +1,5 @@
+// Three introduction pages shown once, on the first launch.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -18,8 +20,9 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
-  bool _finishing = false;
+  bool _finishing = false; // blocks double taps on "Get started" and "Skip"
 
+  // Title and description of each page.
   static const _pages = [
     ('Find a locker nearby', 'Browse staffed locker points around Kathmandu and see which compartments are free.'),
     ('Pick a size and time', 'Choose small, medium or large, then decide how many hours you need it.'),
@@ -32,13 +35,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  /// Remembers that onboarding is done, then opens the next screen.
   Future<void> _finish() async {
     if (_finishing) return;
     _finishing = true;
     final settings = context.read<SettingsProvider>();
     final auth = context.read<AuthProvider>();
     await settings.completeOnboarding();
-    if (!mounted) return;
+    if (!mounted) return; // the screen may be gone after the await
     Navigator.of(context).pushReplacementNamed(startRoute(auth));
   }
 
@@ -77,6 +81,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // The illustration takes all space that the text does not need.
                         Expanded(
                           child: Container(
                             width: double.infinity,
@@ -101,6 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
+            // Page dots: the current page is a wide pill, the others are small dots.
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

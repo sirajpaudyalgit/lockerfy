@@ -1,3 +1,6 @@
+// Admin panel with three tabs:
+// Overview (numbers and feedback), Lockers (add, edit, delete, manage) and Bookings.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +34,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   int _tab = 0;
 
+  /// Asks for confirmation, then signs the admin out.
   Future<void> _logout() async {
     final ok = await confirmLogout(context,
         message: 'You will need to sign in again to open the admin panel.');
@@ -44,6 +48,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final p = context.pal;
     final auth = context.watch<AuthProvider>();
 
+    // Safety net: only the admin may see this screen.
     if (!auth.isAdmin) {
       return Scaffold(
         body: SafeArea(
@@ -87,6 +92,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 onChanged: (i) => setState(() => _tab = i),
               ),
             ),
+            // IndexedStack keeps all three tabs alive, so search text and scroll positions stay.
             Expanded(
               child: IndexedStack(
                 index: _tab,
@@ -102,9 +108,11 @@ class _AdminScreenState extends State<AdminScreen> {
 
 // ---------------------------------------------------------------- Overview
 
+/// Numbers about locker points, bookings and cash, plus the latest feedback and reports.
 class _OverviewTab extends StatelessWidget {
   const _OverviewTab();
 
+  /// One summary card with a large value and a label below it.
   Widget _stat(BuildContext context, String label, String value) {
     final p = context.pal;
     return AppCard(
@@ -126,6 +134,7 @@ class _OverviewTab extends StatelessWidget {
     );
   }
 
+  /// Five stars, filled up to [rating].
   Widget _stars(BuildContext context, int rating) {
     final p = context.pal;
     return Row(
@@ -145,6 +154,7 @@ class _OverviewTab extends StatelessWidget {
     final bookings = context.watch<BookingProvider>().all;
     final fb = context.watch<FeedbackProvider>();
 
+    // Count compartments in all locker points.
     var free = 0, booked = 0, out = 0;
     for (final l in locs) {
       free += l.freeCount();
@@ -211,6 +221,7 @@ class _OverviewTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          // Only the five newest entries are shown here.
           for (final e in ratings.take(5))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -269,6 +280,7 @@ class _OverviewTab extends StatelessWidget {
 
 // ---------------------------------------------------------------- Lockers
 
+/// List of locker points with the actions Manage, Edit and Delete.
 class _LockersTab extends StatelessWidget {
   const _LockersTab();
 
@@ -282,6 +294,8 @@ class _LockersTab extends StatelessWidget {
     if (ok == true && context.mounted) toast(context, 'Changes saved.');
   }
 
+  /// Deletes a locker point after confirmation. It is refused while bookings are open,
+  /// because those customers would lose their compartment.
   Future<void> _delete(BuildContext context, LockerLocation loc) async {
     final open = context.read<BookingProvider>().openCountAt(loc.id);
     if (open > 0) {
@@ -322,6 +336,7 @@ class _LockersTab extends StatelessWidget {
     final lockers = context.watch<LockerProvider>();
     final locs = lockers.locations;
 
+    // Loading, error, empty (with a demo-data button) or the list of locker points.
     Widget body;
     if (lockers.loading) {
       body = const LoadingList();
@@ -403,6 +418,7 @@ class _LockersTab extends StatelessWidget {
   }
 }
 
+/// Validation helper for text fields: required, minimum and maximum length.
 String? _required(String? v, String what, {int min = 3, int max = 60}) {
   final t = (v ?? '').trim();
   if (t.isEmpty) return 'Enter the $what.';
@@ -413,6 +429,7 @@ String? _required(String? v, String what, {int min = 3, int max = 60}) {
 
 double? _num(String? v) => double.tryParse((v ?? '').trim());
 
+/// Form for adding a new locker point, or editing an existing one ([existing]).
 class _LocationSheet extends StatefulWidget {
   const _LocationSheet({this.existing});
   final LockerLocation? existing;
@@ -436,6 +453,7 @@ class _LocationSheetState extends State<_LocationSheet> {
   @override
   void initState() {
     super.initState();
+    // When editing, the fields start with the current values; when adding they are empty.
     final e = widget.existing;
     _name = TextEditingController(text: e?.name ?? '');
     _address = TextEditingController(text: e?.address ?? '');
@@ -458,10 +476,12 @@ class _LocationSheetState extends State<_LocationSheet> {
     super.dispose();
   }
 
+  /// Validates the form, then saves the locker point.
   Future<void> _submit() async {
-    if (_busy) return;
+    if (_busy) return; // ignore double taps
     FocusScope.of(context).unfocus();
     if (!_key.currentState!.validate()) return;
+    // The validators guarantee that these values can be parsed.
     final lockers = context.read<LockerProvider>();
     final existing = widget.existing;
     final name = _name.text.trim();
@@ -500,7 +520,7 @@ class _LocationSheetState extends State<_LocationSheet> {
       });
       return;
     }
-    Navigator.of(context).pop(true);
+    Navigator.of(context).pop(true); // tells the caller that saving worked
   }
 
   @override
@@ -587,6 +607,7 @@ class _LocationSheetState extends State<_LocationSheet> {
                     final n = int.tryParse((v ?? '').trim());
                     if (n == null) return 'Enter an hour.';
                     if (n < 1 || n > 24) return 'Use 1 to 24.';
+                    // The closing hour must be later than the opening hour.
                     final o = int.tryParse(_open.text.trim());
                     if (o != null && n <= o) return 'Must be after opening.';
                     return null;
@@ -658,6 +679,7 @@ class _LocationSheetState extends State<_LocationSheet> {
   }
 }
 
+/// Lets the admin switch single compartments between free and out of service.
 class _ManagePage extends StatelessWidget {
   const _ManagePage({required this.locationId});
   final String locationId;
@@ -667,6 +689,7 @@ class _ManagePage extends StatelessWidget {
     final p = context.pal;
     final loc = context.watch<LockerProvider>().byId(locationId);
 
+    // The locker point may have been deleted while this page was open.
     if (loc == null) {
       return Scaffold(
         body: SafeArea(
@@ -719,6 +742,7 @@ class _ManagePage extends StatelessWidget {
                     compartment: c,
                     selected: false,
                     onTap: () async {
+                      // Booked compartments cannot be changed; the provider returns a message.
                       final err =
                           await context.read<LockerProvider>().toggleOutOfService(loc.id, c.id);
                       if (err != null && context.mounted) toast(context, err);
@@ -735,6 +759,7 @@ class _ManagePage extends StatelessWidget {
 
 // ---------------------------------------------------------------- Bookings
 
+/// Every booking with a search box, status filter and a cancel action for upcoming ones.
 class _BookingsTab extends StatefulWidget {
   const _BookingsTab();
 
@@ -761,6 +786,7 @@ class _BookingsTabState extends State<_BookingsTab> {
     super.dispose();
   }
 
+  /// Asks for confirmation, then cancels the booking and frees the compartment.
   Future<void> _cancel(Booking b) async {
     final ok = await showAppSheet<bool>(
       context,
@@ -789,6 +815,7 @@ class _BookingsTabState extends State<_BookingsTab> {
   Widget build(BuildContext context) {
     final p = context.pal;
     final all = context.watch<BookingProvider>().all;
+    // Apply the search text and the selected filter.
     final q = _search.text.trim().toLowerCase();
     final status = _statuses[_filter];
     final items = all.where((b) {
@@ -855,6 +882,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                       const SizedBox(height: 2),
                       Text('${b.cashPaid ? 'Paid' : 'Cash due'} NPR ${b.total}',
                           style: ts(context, 15, w: FontWeight.w700)),
+                      // Only upcoming bookings can be cancelled by the admin.
                       if (b.status == BookingStatus.reserved) ...[
                         const SizedBox(height: 12),
                         SecondaryButton(

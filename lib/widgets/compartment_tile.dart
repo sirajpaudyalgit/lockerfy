@@ -1,8 +1,12 @@
+// One compartment tile of the locker grid, and the painter for out-of-service tiles.
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lockerfy/models/locker_location.dart';
 import 'package:lockerfy/theme/app_theme.dart';
 
+/// Draws a dashed rounded border, with optional diagonal lines inside.
+/// Used for "Out of service" tiles and for the legend symbol.
 class DashedHatchPainter extends CustomPainter {
   DashedHatchPainter({required this.color, required this.radius, this.hatch = true});
   final Color color;
@@ -13,6 +17,7 @@ class DashedHatchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
     if (hatch) {
+      // Diagonal lines, clipped to the rounded rectangle.
       canvas.save();
       canvas.clipRRect(rrect);
       final hatchPaint = Paint()
@@ -23,6 +28,7 @@ class DashedHatchPainter extends CustomPainter {
       }
       canvas.restore();
     }
+    // Dashed border: draw the outline in short pieces (6 px line, 4 px gap).
     final borderPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -42,6 +48,7 @@ class DashedHatchPainter extends CustomPainter {
       old.color != color || old.radius != radius || old.hatch != hatch;
 }
 
+/// Shows the id and state of a compartment: Free, Selected, Booked or Out.
 class CompartmentTile extends StatelessWidget {
   const CompartmentTile({
     super.key,
@@ -63,6 +70,7 @@ class CompartmentTile extends StatelessWidget {
     String sub;
     var out = false;
 
+    // The selected tile is blue; otherwise the look depends on the status.
     if (selected) {
       bg = p.primary;
       fg = Colors.white;

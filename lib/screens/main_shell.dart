@@ -1,3 +1,5 @@
+// The customer's main screen: four tabs with a bottom navigation bar.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +23,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    // Run after the first frame, because providers must not notify listeners during build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<LockerProvider>().load();
@@ -31,12 +34,15 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final nav = context.watch<NavProvider>();
+    // The back button returns to the Home tab first and only then closes the app.
     return PopScope(
       canPop: nav.tab == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) context.read<NavProvider>().setTab(0);
       },
       child: Scaffold(
+        // IndexedStack keeps every tab alive, so scroll position and search text
+        // are not lost when switching tabs.
         body: IndexedStack(
           index: nav.tab,
           children: const [HomeTab(), ExploreTab(), BookingsTab(), ProfileTab()],
@@ -45,6 +51,7 @@ class _MainShellState extends State<MainShell> {
           index: nav.tab,
           onTap: (i) {
             context.read<NavProvider>().setTab(i);
+            // Re-check the connection when the Bookings tab opens (it has an offline view).
             if (i == 2) context.read<ConnectivityProvider>().check();
           },
         ),

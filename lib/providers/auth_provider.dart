@@ -1,3 +1,6 @@
+// Handles sign-in, registration and roles with Firebase Authentication.
+// The role (customer, staff or admin) is stored in Firestore under users/{uid}.
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -11,19 +14,26 @@ class AuthProvider extends ChangeNotifier {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   AppUser? _profile;
+
+  // True while a login or registration is running, so the auth listener ignores
+  // the temporary sign-in state changes that happen during these operations.
   bool _busy = false;
   StreamSubscription<User?>? _sub;
 
-  /// Staff and admin IDs are turned into this e-mail domain, e.g. STAFF-01 -> staff-01@lockerfy.app
+  /// Staff and admin IDs are turned into this e-mail domain,
+  /// for example STAFF-01 becomes staff-01@lockerfy.app.
   static const staffEmailDomain = 'lockerfy.app';
 
+  // ---------- current session ----------
   String? get uid => _profile?.uid;
   String? get role => _profile?.role;
+
+  /// The customer profile, or null for staff, admin and signed-out users.
   AppUser? get user => _profile?.role == 'customer' ? _profile : null;
 
   bool get isStaff => role == 'staff';
   bool get isAdmin => role == 'admin';
-  bool get isSignedIn => user != null;
+  bool get isSignedIn => user != null; // true for customers only
   bool get hasSession => _profile != null;
 
   String get displayName => isAdmin ? 'Admin' : (isStaff ? 'Staff' : (user?.name ?? 'Guest'));
@@ -36,9 +46,11 @@ class AuthProvider extends ChangeNotifier {
       try {
         _profile = await _readProfile(first) ?? _fallback(first);
       } catch (_) {
+        // For example when the phone is offline and nothing is cached.
         _profile = _fallback(first);
       }
     }
+    // Later changes: if the account signs out elsewhere, clear the local session.
     _sub = _auth.authStateChanges().listen((u) {
       if (u == null && !_busy && _profile != null) {
         _profile = null;
@@ -47,6 +59,7 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// A basic customer profile used when the Firestore profile cannot be read.
   AppUser _fallback(User u) => AppUser(
         uid: u.uid,
         name: u.displayName ?? 'Customer',
@@ -54,6 +67,7 @@ class AuthProvider extends ChangeNotifier {
         role: 'customer',
       );
 
+  /// Reads users/{uid}. Returns null when the document does not exist.
   Future<AppUser?> _readProfile(User u) async {
     final snap = await _db.collection('users').doc(u.uid).get();
     final d = snap.data();
@@ -66,6 +80,8 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  /// Saves the profile of a new customer. The security rules only allow the
+  /// role 'customer' here, so nobody can make themselves staff or admin.
   Future<void> _createCustomerDoc(User u, String name) {
     return _db.collection('users').doc(u.uid).set({
       'name': name,
@@ -78,11 +94,13 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isStaffEmail(String email) => email.toLowerCase().endsWith('@$staffEmailDomain');
 
+  /// Turns a staff or admin ID into the e-mail that Firebase knows.
   String _idToEmail(String id) {
     final t = id.trim().toLowerCase();
     return RegExp(r'^[a-z0-9_-]{3,20}$').hasMatch(t) ? '$t@$staffEmailDomain' : 'invalid';
   }
 
+  /// Converts a Firebase error code into a message that people can understand.
   String _authMessage(FirebaseAuthException e, {String? roleLabel}) {
     switch (e.code) {
       case 'invalid-credential':
@@ -107,6 +125,8 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Signs in and checks that the account has the expected role.
+  /// Returns an error message, or null on success.
   Future<String?> _signIn(String email, String password,
       {required String expect, String? roleLabel}) async {
     if (_busy) return 'Please wait a moment.';
@@ -125,6 +145,7 @@ class AuthProvider extends ChangeNotifier {
         return 'This account is not set up yet. Ask the admin to finish its setup.';
       }
       if (p.role != expect) {
+        // Right password but wrong login button, for example staff using customer login.
         await _auth.signOut();
         return expect == 'customer'
             ? 'This is a staff or admin account. Use the Staff login or Admin login button.'
@@ -147,6 +168,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // ---------- public sign-in methods ----------
   Future<String?> login(String email, String password) =>
       _signIn(email.trim(), password, expect: 'customer');
 
@@ -156,8 +178,10 @@ class AuthProvider extends ChangeNotifier {
   Future<String?> loginAdmin(String id, String password) =>
       _signIn(_idToEmail(id), password, expect: 'admin', roleLabel: 'admin');
 
+  /// Creates a customer account. Returns an error message, or null on success.
   Future<String?> register(String name, String email, String password) async {
     final e = email.trim().toLowerCase();
+    // The staff domain is reserved for accounts that the admin creates by hand.
     if (_isStaffEmail(e)) return 'Please use your personal email address.';
     if (_busy) return 'Please wait a moment.';
     _busy = true;
@@ -185,7 +209,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Sends Firebase's secure password-reset e-mail. Returns an error message, or null.
+  /// Sends Firebase's password-reset e-mail. Returns an error message, or null.
   Future<String?> sendResetEmail(String email) async {
     try {
       await _auth.sendPasswordResetEmail(email: email.trim());
@@ -207,10 +231,12 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Deletes the signed-in customer's account. [cleanup] runs after the password is checked.
+  /// Returns an error message, or null on success.
   Future<String?> deleteAccount(String password, Future<void> Function() cleanup) async {
     final u = _auth.currentUser;
     if (u == null || u.email == null) return 'You are not signed in.';
     try {
+      // Firebase requires a fresh sign-in before an account can be deleted.
       await u.reauthenticateWithCredential(
         EmailAuthProvider.credential(email: u.email!, password: password),
       );

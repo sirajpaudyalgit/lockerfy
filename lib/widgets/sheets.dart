@@ -1,3 +1,6 @@
+// Bottom sheets used across the app: a generic sheet, the log-out confirmation,
+// the directions sheet and the support sheet.
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +10,8 @@ import 'package:lockerfy/theme/app_theme.dart';
 import 'package:lockerfy/widgets/app_buttons.dart';
 import 'package:lockerfy/widgets/app_surfaces.dart';
 
+/// Opens a rounded bottom sheet with a grab handle. The [builder] provides the content.
+/// The sheet moves up with the keyboard and scrolls when the content is tall.
 Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
   final p = context.pal;
   return showModalBottomSheet<T>(
@@ -61,9 +66,11 @@ Future<bool> confirmLogout(
       ],
     ),
   );
-  return ok == true;
+  return ok == true; // a dismissed sheet (null) counts as "stay signed in"
 }
 
+/// Shows where the locker point is. "Copy address" copies the coordinates,
+/// which the user can paste into any map app.
 Future<void> showDirectionsSheet(BuildContext context, LockerLocation loc) {
   return showAppSheet<void>(
     context,
@@ -87,6 +94,7 @@ Future<void> showDirectionsSheet(BuildContext context, LockerLocation loc) {
             label: 'Copy address',
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: loc.coordinates));
+              // The context may be gone after the await, so check before using it.
               if (!ctx.mounted) return;
               Navigator.of(ctx).pop();
               if (context.mounted) toast(context, 'Coordinates copied');
@@ -100,6 +108,7 @@ Future<void> showDirectionsSheet(BuildContext context, LockerLocation loc) {
   );
 }
 
+/// Shows the staff desk opening hours with the support phone and email.
 Future<void> showSupportSheet(BuildContext context, LockerLocation loc) {
   return showAppSheet<void>(
     context,
@@ -131,6 +140,7 @@ Future<void> showSupportSheet(BuildContext context, LockerLocation loc) {
   );
 }
 
+/// A label and value with a small copy button. The icon turns into a tick for 1.6 seconds.
 class _CopyRow extends StatefulWidget {
   const _CopyRow({required this.label, required this.value});
   final String label;
@@ -148,7 +158,7 @@ class _CopyRowState extends State<_CopyRow> {
     if (!mounted) return;
     setState(() => _copied = true);
     await Future<void>.delayed(const Duration(milliseconds: 1600));
-    if (!mounted) return;
+    if (!mounted) return; // the sheet may have been closed in the meantime
     setState(() => _copied = false);
   }
 
